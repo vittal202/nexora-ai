@@ -1,0 +1,25 @@
+# Java / Maven compiled output
+nexora-ai-backend/target/
+*.class
+*.jar
+*.war
+*.ear
+
+# IDE
+.vscode/
+.idea/
+*.iml
+*.eclipse
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Secrets / Config with credentials
+application.yml
+application-prod.yml
+application-prod.properties
+*.properties
+
+# Upload folder (binary files)
+nexora-ai-backend/uploads/

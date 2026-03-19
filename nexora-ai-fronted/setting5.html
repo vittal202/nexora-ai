@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8" />
+    <meta content="width=device-width, initial-scale=1.0" name="viewport" />
+    <title>Nexora AI - Advanced General Settings</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&amp;display=swap"
+        rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/icon?family=Material+Icons+Round" rel="stylesheet" />
+    <script src="https://cdn.tailwindcss.com?plugins=forms,typography"></script>
+    <script>
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    colors: {
+                        primary: "var(--primary-color, #7C3AED)", // Use CSS variable
+                        "background-light": "#F8FAFC",
+                        "background-dark": "#0B0E14",
+                        "surface-dark": "rgba(23, 27, 34, 0.8)",
+                        "surface-light": "rgba(255, 255, 255, 0.8)",
+                    },
+                    fontFamily: {
+                        display: ["Inter", "sans-serif"],
+                    },
+                    borderRadius: {
+                        DEFAULT: "16px",
+                    },
+                },
+            },
+        };
+    </script>
+    <style>
+        :root {
+            --primary-color: #7C3AED;
+        }
+
+        .glass-morphism {
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .dark .glass-morphism {
+            border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+
+        .custom-scrollbar::-webkit-scrollbar {
+            width: 4px;
+        }
+
+        .custom-scrollbar::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+            background: rgba(124, 58, 237, 0.3);
+            border-radius: 10px;
+        }
+    </style>
+</head>
+
+<body
+    class="bg-background-light dark:bg-background-dark min-h-screen flex items-center justify-center p-4 overflow-hidden relative transition-colors duration-300">
+    <div class="absolute inset-0 z-0 opacity-40 dark:opacity-20 flex flex-col pointer-events-none filter blur-xl">
+        <header class="h-16 border-b border-gray-200 dark:border-gray-800 flex items-center px-8">
+            <div class="h-6 w-32 bg-gray-300 dark:bg-gray-700 rounded"></div>
+        </header>
+        <div class="flex flex-1">
+            <aside class="w-64 border-r border-gray-200 dark:border-gray-800 p-6 space-y-4">
+                <div class="h-10 w-full bg-gray-200 dark:bg-gray-800 rounded-lg"></div>
+                <div class="h-8 w-3/4 bg-gray-200 dark:bg-gray-800 rounded-lg"></div>
+                <div class="h-8 w-2/3 bg-gray-200 dark:bg-gray-800 rounded-lg"></div>
+            </aside>
+            <main class="flex-1 flex flex-col p-10 items-center">
+                <div class="w-1/2 space-y-6">
+                    <div class="h-20 w-full bg-gray-200 dark:bg-gray-800 rounded-2xl"></div>
+                    <div class="h-20 w-full bg-gray-200 dark:bg-gray-800 rounded-2xl"></div>
+                    <div class="h-14 w-full bg-gray-200 dark:bg-gray-800 rounded-full mt-20"></div>
+                </div>
+            </main>
+        </div>
+    </div>
+    <div
+        class="relative z-10 w-full max-w-4xl h-[680px] flex shadow-2xl glass-morphism rounded-2xl overflow-hidden bg-white/90 dark:bg-surface-dark/95 transition-all">
+        <aside
+            class="w-64 border-r border-gray-200/50 dark:border-white/5 flex flex-col p-4 bg-gray-50/50 dark:bg-black/20">
+            <div class="flex items-center justify-between mb-8 px-2">
+                <button class="p-1 hover:bg-gray-200 dark:hover:bg-white/10 rounded-full transition-colors"
+                    onclick="window.location.href='dashboard.html'">
+                    <span class="material-icons-round text-gray-500 dark:text-gray-400">close</span>
+                </button>
+            </div>
+            <nav class="flex-1 space-y-1">
+                <button
+                    class="w-full flex items-center space-x-3 px-3 py-2.5 rounded-xl bg-primary text-white font-medium shadow-lg shadow-primary/20"
+                    onclick="window.location.href='setting5.html'">
+                    <span class="material-icons-round text-[20px]">settings</span>
+                    <span class="text-sm">General</span>
+                </button>
+
+                <button
+                    class="w-full flex items-center space-x-3 px-3 py-2.5 rounded-xl text-gray-600 dark:text-gray-300 hover:bg-gray-200/50 dark:hover:bg-white/5 transition-all text-left"
+                    onclick="window.location.href='setting1.html'">
+                    <span class="material-icons-round text-[20px] opacity-70">account_circle</span>
+                    <span class="text-sm">Account</span>
+                </button>
+            </nav>
+
+        </aside>
+        <main class="flex-1 flex flex-col bg-white dark:bg-transparent overflow-hidden min-h-0">
+            <div class="px-8 py-6 border-b border-gray-100 dark:border-white/5 flex items-center justify-between">
+                <h2 class="text-xl font-semibold text-gray-900 dark:text-white">Profile Settings</h2>
+                <button id="darkModeBtn" title="Toggle Theme"
+                    class="p-2 rounded-lg hover:bg-black/5 dark:hover:bg-white/5 text-gray-500 transition-colors">
+                    <span class="material-icons-round text-xl">dark_mode</span>
+                </button>
+            </div>
+            <div class="flex-1 min-h-0 overflow-y-auto px-8 py-6 custom-scrollbar space-y-8">
+
+                <div class="space-y-1">
+                    <div
+                        class="group flex items-center justify-between py-4 border-b border-gray-100 dark:border-white/5">
+                        <div class="space-y-0.5">
+                            <span class="text-sm font-medium text-gray-900 dark:text-white">Appearance</span>
+                        </div>
+                        <div class="relative">
+                            <select id="appearanceSelect"
+                                class="appearance-none bg-gray-50 dark:bg-white/5 border-none text-sm text-gray-700 dark:text-gray-200 py-1.5 pl-4 pr-10 rounded-lg cursor-pointer focus:ring-1 focus:ring-primary"
+                                onchange="if(this.value==='Dark') document.documentElement.classList.add('dark'); else if(this.value==='Light') document.documentElement.classList.remove('dark')">
+                                <option>System</option>
+                                <option>Dark</option>
+                                <option>Light</option>
+                            </select>
+                            <span
+                                class="material-icons-round absolute right-2 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none text-[18px]">expand_more</span>
+                        </div>
+                    </div>
+                    <div
+                        class="group flex items-center justify-between py-4 border-b border-gray-100 dark:border-white/5">
+                        <div class="space-y-0.5">
+                            <span class="text-sm font-medium text-gray-900 dark:text-white">Accent color</span>
+                        </div>
+                        <div class="relative flex items-center space-x-3">
+                            <div id="accentColorDot" class="w-3 h-3 bg-primary rounded-full ring-4 ring-primary/20">
+                            </div>
+                            <select id="accentColorSelect"
+                                class="bg-transparent text-sm text-gray-700 dark:text-gray-200 font-medium focus:outline-none cursor-pointer"
+                                onchange="applyAccentColor(this.value)">
+                                <option>Nexora Purple</option>
+                                <option>Ocean Blue</option>
+                                <option>Forest Green</option>
+                                <option>Crimson Red</option>
+                            </select>
+                            <span
+                                class="material-icons-round absolute right-2 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none text-[18px]">expand_more</span>
+                        </div>
+                    </div>
+
+
+                </div>
+            </div>
+            <div
+                class="px-8 py-5 border-t border-gray-100 dark:border-white/5 bg-gray-50/50 dark:bg-black/20 flex justify-end items-center space-x-3">
+                <button
+                    class="px-6 py-2 text-sm font-medium text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white transition-colors">
+                    Reset defaults
+                </button>
+                <button id="saveChangesBtn"
+                    class="px-8 py-2 bg-primary text-white text-sm font-medium rounded-full hover:bg-primary/90 transition-all shadow-lg shadow-primary/20">
+                    Save Changes
+                </button>
+            </div>
+        </main>
+    </div>
+    <div class="fixed bottom-6 right-6 z-50">
+        <button
+            class="w-12 h-12 rounded-full bg-white dark:bg-gray-800 shadow-2xl flex items-center justify-center border border-gray-200 dark:border-gray-700 hover:scale-110 transition-transform"
+            onclick="document.documentElement.classList.toggle('dark')">
+            <span class="material-icons-round text-gray-800 dark:text-yellow-400">dark_mode</span>
+        </button>
+    </div>
+    <!-- Toast -->
+    <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-[100] hidden">
+        <div class="bg-gray-900 text-white text-sm px-6 py-3 rounded-full shadow-2xl flex items-center gap-2">
+            <span class="material-icons-round text-green-400 text-base">check_circle</span>
+            <span id="toastMsg">Settings saved!</span>
+        </div>
+    </div>
+
+    <script>
+        // Theme initialization
+        const token = localStorage.getItem('token');
+        if (!token) window.location.href = 'index.html';
+
+        // UI Elements
+        const appearanceSelect = document.getElementById('appearanceSelect');
+        const accentColorSelect = document.getElementById('accentColorSelect');
+
+
+        const saveChangesBtn = document.getElementById('saveChangesBtn');
+        const darkModeBtn = document.getElementById('darkModeBtn');
+        const accentColorDot = document.getElementById('accentColorDot');
+
+        const colorMap = {
+            'Nexora Purple': '#7C3AED',
+            'Ocean Blue': '#3B82F6',
+            'Forest Green': '#10B981',
+            'Crimson Red': '#EF4444'
+        };
+
+        const applyAccentColor = (colorName) => {
+            const hex = colorMap[colorName] || '#7C3AED';
+            document.documentElement.style.setProperty('--primary-color', hex);
+        };
+
+        const fetchUserSettings = async () => {
+            try {
+                const response = await fetch('http://localhost:8080/api/users/me', {
+                    headers: {
+                        'Authorization': `Bearer ${token}`
+                    }
+                });
+                if (response.ok) {
+                    const user = await response.json();
+                    appearanceSelect.value = user.appearance || 'System';
+                    accentColorSelect.value = user.accentColor || 'Nexora Purple';
+
+
+
+                    // Apply accent color
+                    applyAccentColor(accentColorSelect.value);
+                    localStorage.setItem('accentColor', accentColorSelect.value);
+
+                    // Apply theme if not system
+                    if (user.appearance === 'Dark') {
+                        document.documentElement.classList.add('dark');
+                        updateThemeIcon('dark');
+                    } else if (user.appearance === 'Light') {
+                        document.documentElement.classList.remove('dark');
+                        updateThemeIcon('light');
+                    } else {
+                        initTheme();
+                    }
+                }
+            } catch (error) {
+                console.error('Error fetching user settings:', error);
+            }
+        };
+
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toastMsg').textContent = msg;
+            toast.classList.remove('hidden');
+            setTimeout(() => toast.classList.add('hidden'), 2500);
+        }
+
+        // --- Custom Modal System ---
+        let modalResolve = null;
+
+        function showCustomModal(title, message, isConfirm = false, icon = 'info') {
+            const modal = document.getElementById('customModal');
+            document.getElementById('customModalTitle').textContent = title;
+            document.getElementById('customModalMessage').textContent = message;
+            document.getElementById('customModalIcon').textContent = icon;
+
+            const actionsDiv = document.getElementById('customModalActions');
+            actionsDiv.innerHTML = '';
+
+            if (isConfirm) {
+                const cancelBtn = document.createElement('button');
+                cancelBtn.className = "flex-1 bg-slate-100 hover:bg-slate-200 dark:bg-white/5 dark:hover:bg-white/10 text-slate-700 dark:text-slate-300 font-semibold py-2.5 rounded-xl transition-colors";
+                cancelBtn.textContent = 'Cancel';
+                cancelBtn.onclick = () => closeCustomModal(false);
+                actionsDiv.appendChild(cancelBtn);
+            }
+
+            const mainBtn = document.createElement('button');
+            mainBtn.className = "flex-1 bg-primary hover:bg-primary/90 text-white font-semibold py-2.5 rounded-xl transition-colors";
+            mainBtn.textContent = isConfirm ? 'Confirm' : 'OK';
+            mainBtn.onclick = () => closeCustomModal(true);
+            actionsDiv.appendChild(mainBtn);
+
+            modal.classList.remove('hidden');
+            // Trigger reflow
+            void modal.offsetWidth;
+            modal.classList.remove('opacity-0');
+            modal.querySelector('.transform').classList.remove('scale-95');
+
+            return new Promise(resolve => {
+                modalResolve = resolve;
+            });
+        }
+
+        function closeCustomModal(result = false) {
+            const modal = document.getElementById('customModal');
+            modal.classList.add('opacity-0');
+            modal.querySelector('.transform').classList.add('scale-95');
+            setTimeout(() => {
+                modal.classList.add('hidden');
+                if (modalResolve) {
+                    modalResolve(result);
+                    modalResolve = null;
+                }
+            }, 300);
+        }
+
+        // Save User Settings
+        const saveUserSettings = async () => {
+            saveChangesBtn.disabled = true;
+            saveChangesBtn.textContent = 'Saving...';
+
+            try {
+                // Safely gather payload, only including elements that exist on this page
+                const payload = {
+                    appearance: appearanceSelect ? appearanceSelect.value : 'System',
+                    accentColor: accentColorSelect ? accentColorSelect.value : 'Nexora Purple'
+                };
+                
+                const langEl = document.getElementById('languageSelect');
+                if (langEl) payload.language = langEl.value;
+                
+                const spokenLangEl = document.getElementById('spokenLanguageSelect');
+                if (spokenLangEl) payload.spokenLanguage = spokenLangEl.value;
+                
+                const voiceEl = document.getElementById('voiceSelect');
+                if (voiceEl) payload.voice = voiceEl.value;
+
+                const response = await fetch('http://localhost:8080/api/users/profile', {
+                    method: 'PUT',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${token}`
+                    },
+                    body: JSON.stringify(payload)
+                });
+
+                if (response.ok) {
+                    showToast('Settings updated successfully!');
+                    localStorage.setItem('theme', appearanceSelect.value.toLowerCase());
+                    localStorage.setItem('accentColor', accentColorSelect.value);
+                } else {
+                    const error = await response.json();
+                    showToast(`Failed to update settings: ${error.message || 'Unknown error'}`);
+                }
+            } catch (error) {
+                console.error('Error saving user settings:', error);
+                showToast('An error occurred while saving settings.');
+            } finally {
+                saveChangesBtn.disabled = false;
+                saveChangesBtn.textContent = 'Save Changes';
+            }
+        };
+
+        // Theme Initialization
+        const initTheme = () => {
+            const savedTheme = localStorage.getItem('theme') || 'dark';
+            if (savedTheme === 'dark') {
+                document.documentElement.classList.add('dark');
+            } else {
+                document.documentElement.classList.remove('dark');
+            }
+            updateThemeIcon(savedTheme);
+        };
+
+        const updateThemeIcon = (theme) => {
+            if (darkModeBtn) {
+                const icon = darkModeBtn.querySelector('.material-icons-round');
+                if (icon) icon.textContent = theme === 'dark' ? 'light_mode' : 'dark_mode';
+            }
+        };
+
+        if (darkModeBtn) {
+            darkModeBtn.onclick = () => {
+                const isDark = document.documentElement.classList.toggle('dark');
+                const newTheme = isDark ? 'dark' : 'light';
+                localStorage.setItem('theme', newTheme);
+                appearanceSelect.value = isDark ? 'Dark' : 'Light';
+                updateThemeIcon(newTheme);
+            };
+        }
+
+        saveChangesBtn.onclick = saveUserSettings;
+
+        // Load sidebar user info — API only (avoids stale localStorage)
+        async function loadSidebarUser() {
+            function applyUser(u) {
+                if (!u) return;
+                const fullName = ((u.firstName || '') + ' ' + (u.lastName || '')).trim() || 'User';
+                const el = document.getElementById('sidebarName');
+                if (el) el.textContent = fullName;
+                const avatarName = encodeURIComponent(u.firstName ? `${u.firstName}+${u.lastName || ''}` : 'User');
+                const av = document.getElementById('sidebarAvatar');
+                if (av) av.src = `https://ui-avatars.com/api/?name=${avatarName}&background=7C3AED&color=fff`;
+            }
+            try {
+                const res = await fetch('http://localhost:8080/api/users/me', { headers: { 'Authorization': `Bearer ${token}` } });
+                if (res.ok) {
+                    const u = await res.json();
+                    localStorage.setItem('userProfile', JSON.stringify(u));
+                    applyUser(u);
+                }
+            } catch (_) { }
+        }
+        loadSidebarUser();
+
+        fetchUserSettings();
+    </script>
+
+    <!-- Custom Modal -->
+    <div id="customModal"
+        class="fixed inset-0 z-50 flex items-center justify-center hidden opacity-0 transition-opacity duration-300">
+        <!-- Backdrop -->
+        <div class="absolute inset-0 bg-black/60 backdrop-blur-sm" onclick="closeCustomModal()"></div>
+        <!-- Modal Content -->
+        <div
+            class="relative bg-white dark:bg-[#0a060e] border border-slate-200 dark:border-white/10 rounded-2xl p-6 w-[90%] max-w-sm shadow-2xl transform scale-95 transition-transform duration-300">
+            <div class="flex flex-col items-center text-center">
+                <div class="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center mb-4">
+                    <span id="customModalIcon" class="material-icons text-primary text-2xl">info</span>
+                </div>
+                <h3 id="customModalTitle" class="text-lg font-bold text-slate-900 dark:text-white mb-2">Notice</h3>
+                <p id="customModalMessage"
+                    class="text-sm text-slate-500 dark:text-slate-400 mb-6 w-full whitespace-pre-line">Message...</p>
+                <div class="flex gap-3 w-full" id="customModalActions">
+                </div>
+            </div>
+        </div>
+    </div>
+</body>
+
+</html>
