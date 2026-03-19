@@ -173,5 +173,5 @@ This project is licensed under the **MIT License**.
 
 ## 👤 Author
 
-**Nexora AI Team**  
+**Vitthal Khavatagoppa**  
 Built with ❤️ using Spring Boot & Vanilla JS
