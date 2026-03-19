@@ -70,14 +70,7 @@ Make sure you have the following installed:
 
 ## 🚀 Getting Started
 
-### 1. Clone the Repository
-
-```bash
-git clone https://github.com/YOUR_USERNAME/nexora-ai.git
-cd nexora-ai
-```
-
-### 2. Configure the Database
+### 1. Configure the Database
 
 Create a MySQL database:
 
@@ -95,7 +88,7 @@ spring.datasource.password=your_db_password
 jwt.secret=your_jwt_secret_key
 ```
 
-### 3. Run the Backend
+### 2. Run the Backend
 
 ```bash
 cd nexora-ai-backend
@@ -109,7 +102,7 @@ mvn spring-boot:run
 
 The backend API will start at: `http://localhost:8080`
 
-### 4. Run the Frontend
+### 3. Run the Frontend
 
 Since the frontend is plain HTML, just open it via XAMPP or your browser:
 
