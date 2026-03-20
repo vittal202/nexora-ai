@@ -1,96 +1,103 @@
-package com.nexora.ai.service;
+﻿package com.nexora.ai.service;
 
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
-import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
-import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
-import java.util.Base64;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
 
 /**
- * Fallback Image Generation Service.
- * Because the server environment blocks/timeouts external AI APIs (HuggingFace,
- * Pollinations, OpenRouter Images),
- * this uses reliable public placeholder services (Picsum/Dog CEO) for images so
- * the feature works visually.
+ * Image Generation Service using HuggingFace Inference API.
+ * Calls stabilityai/stable-diffusion-xl-base-1.0 via the HF Router,
+ * saves the returned image bytes to the local "uploads/" directory,
+ * then returns a localhost URL that Spring s static-resource handler can serve.
  */
 @Service
 @Slf4j
 public class ImageGenerationService {
 
+    @Value("${huggingface.api-key}")
+    private String hfToken;
+
+    @Value("${huggingface.api-url}")
+    private String hfApiUrl;
+
     /**
-     * Generates a placeholder image URL for the given prompt.
-     * Returns a direct image URL.
+     * Generates an image for the given prompt via HuggingFace SDXL.
+     * Returns a local URL like http://localhost:8080/uploads/img_<ts>.png
+     * on success, or null on failure.
      */
     public String generateImageBase64(String prompt) {
         if (prompt == null || prompt.trim().isEmpty()) {
             return null;
         }
 
-        String lowerPrompt = prompt.toLowerCase();
-        log.info("Generating fallback image for prompt: [{}]", prompt);
+        log.info("Generating image via HuggingFace SDXL for prompt: [{}]", prompt);
 
         try {
-            String token = System.getenv("HUGGINGFACE_API_TOKEN") != null
-                    ? System.getenv("HUGGINGFACE_API_TOKEN")
-                    : "your_huggingface_token_here";
-            URL url = new URL(
-                    "https://router.huggingface.co/hf-inference/models/stabilityai/stable-diffusion-xl-base-1.0");
+            String enhancedPrompt = prompt.trim()
+                    + ", ultra-realistic, photorealistic, 8k resolution, "
+                    + "highly detailed, cinematic lighting, masterpiece, high quality";
+
+            String safePrompt = enhancedPrompt.replace("\\", "\\\\").replace("\"", "\\\"");
+            String payload = "{\"inputs\":\"" + safePrompt + "\"}";
+
+            URL url = new URL(hfApiUrl);
             HttpURLConnection conn = (HttpURLConnection) url.openConnection();
             conn.setRequestMethod("POST");
-            conn.setRequestProperty("Authorization", "Bearer " + token);
+            conn.setRequestProperty("Authorization", "Bearer " + hfToken);
             conn.setRequestProperty("Content-Type", "application/json");
+            conn.setConnectTimeout(30_000);
+            conn.setReadTimeout(120_000);
             conn.setDoOutput(true);
 
-            // Send the prompt payload
-            String enhancedPrompt = prompt
-                    + ", ultra-realistic, photorealistic, 8k resolution, highly detailed photograph, cinematic lighting, masterpiece, high quality, real life";
-            String payload = "{\"inputs\":\"" + enhancedPrompt.replace("\"", "\\\"") + "\"}";
             try (java.io.OutputStream os = conn.getOutputStream()) {
                 os.write(payload.getBytes(StandardCharsets.UTF_8));
             }
 
             int code = conn.getResponseCode();
             if (code >= 400) {
-                log.error("Hugging Face API returned error code: {}", code);
-                try (InputStream errorStream = conn.getErrorStream()) {
-                    if (errorStream != null) {
-                        String errorResponse = new String(errorStream.readAllBytes(), StandardCharsets.UTF_8);
-                        log.error("Error details: {}", errorResponse);
+                try (InputStream err = conn.getErrorStream()) {
+                    if (err != null) {
+                        String body = new String(err.readAllBytes(), StandardCharsets.UTF_8);
+                        log.error("HuggingFace API error {}: {}", code, body);
                     }
                 }
                 return null;
             }
 
-            // Read successful image bytes
             byte[] imageBytes;
             try (InputStream is = conn.getInputStream()) {
                 imageBytes = is.readAllBytes();
             }
 
-            // Ensure uploads directory exists
-            java.nio.file.Path uploadDir = java.nio.file.Paths.get("uploads");
-            if (!java.nio.file.Files.exists(uploadDir)) {
-                java.nio.file.Files.createDirectories(uploadDir);
+            if (imageBytes == null || imageBytes.length == 0) {
+                log.error("HuggingFace returned empty response body");
+                return null;
             }
 
-            // Save image locally
-            String filename = "img_" + System.currentTimeMillis() + ".jpg";
-            java.nio.file.Path filePath = uploadDir.resolve(filename);
-            java.nio.file.Files.write(filePath, imageBytes);
+            Path uploadDir = Paths.get("uploads");
+            if (!Files.exists(uploadDir)) {
+                Files.createDirectories(uploadDir);
+            }
 
-            log.info("Successfully generated and saved image: {}", filePath.toAbsolutePath());
+            String filename = "img_" + System.currentTimeMillis() + ".png";
+            Path filePath = uploadDir.resolve(filename);
+            Files.write(filePath, imageBytes);
 
-            // Return local URL
+            log.info("Image saved to {}", filePath.toAbsolutePath());
+
             return "http://localhost:8080/uploads/" + filename;
 
         } catch (Exception e) {
-            log.error("Image generation fallback failed for prompt=[{}]: {}", prompt, e.getMessage(), e);
+            log.error("Image generation failed for prompt=[{}]: {}", prompt, e.getMessage(), e);
+            return null;
         }
-        return null;
     }
 }
