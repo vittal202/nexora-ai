@@ -32,18 +32,16 @@ public class NvidiaAiService {
     // Fallback chain: if primary model hits 429/404, try next in list automatically.
     // Order: FASTEST small models first → medium → large (slow) last.
     private static final java.util.List<String> FALLBACK_MODELS = java.util.List.of(
-            "openchat/openchat-7b:free",              // ~7B  — very fast
-            "huggingfaceh4/zephyr-7b-beta:free",      // ~7B  — very fast
-            "liquid/lfm-7b:free",                     // ~7B  — very fast
-            "nvidia/nemotron-nano-9b-v2:free",         // ~9B  — fast
-            "meta-llama/llama-3.1-8b-instruct:free",  // ~8B  — fast (primary duplicate — ok)
-            "stepfun/step-3.5-flash:free",             // fast flash model
-            "nvidia/nemotron-nano-12b-v2-vl:free",    // ~12B — medium
-            "google/gemma-3-12b-it:free",             // ~12B — medium
-            "arcee-ai/trinity-large-preview:free",    // medium-large
-            "google/gemma-3-27b-it:free",             // ~27B — slower
+            "openchat/openchat-7b:free",              // ~7B  — fast
+            "nvidia/nemotron-nano-9b-v2:free",        // ~9B  — fast
+            "meta-llama/llama-3.1-8b-instruct:free",  // ~8B  — fast (same as primary — ok fallback)
+            "stepfun/step-3.5-flash:free",            // fast flash model
+            "nvidia/nemotron-nano-12b-v2-vl:free",   // ~12B — medium
+            "google/gemma-3-12b-it:free",            // ~12B — medium
+            "arcee-ai/trinity-large-preview:free",   // medium-large
+            "google/gemma-3-27b-it:free",            // ~27B — slower
             "meta-llama/llama-3.3-70b-instruct:free", // ~70B — slow, last resort
-            "nvidia/nemotron-super-120b-a12b:free"    // ~120B — very slow, absolute last
+            "nvidia/nemotron-super-120b-a12b:free"   // ~120B — very slow, absolute last
     );
 
     // Vision-capable models only â€” used as fallback when the request contains an
