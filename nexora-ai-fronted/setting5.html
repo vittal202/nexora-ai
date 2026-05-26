@@ -195,7 +195,7 @@
 
     <script>
         // Theme initialization
-        const token = localStorage.getItem('token');
+        const token = sessionStorage.getItem('token') || localStorage.getItem('token');
         if (!token) window.location.href = 'index.html';
 
         // UI Elements
@@ -345,8 +345,9 @@
                     localStorage.setItem('theme', appearanceSelect.value.toLowerCase());
                     localStorage.setItem('accentColor', accentColorSelect.value);
                 } else {
-                    const error = await response.json();
-                    showToast(`Failed to update settings: ${error.message || 'Unknown error'}`);
+                    let errMsg = 'Unknown error';
+                    try { const err = await response.json(); errMsg = err.message || errMsg; } catch (_) {}
+                    showToast(`Failed to update settings: ${errMsg}`);
                 }
             } catch (error) {
                 console.error('Error saving user settings:', error);

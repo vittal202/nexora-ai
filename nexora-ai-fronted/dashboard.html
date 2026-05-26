@@ -1016,7 +1016,8 @@
             };
             return map[ext] || { label: ext.toUpperCase() || 'FILE', color: '#4a5568' };
         }
-        const token = localStorage.getItem('token');
+        // Read token: prefer sessionStorage (set on login), fall back to localStorage
+        const token = sessionStorage.getItem('token') || localStorage.getItem('token');
         let user = {};
 
         // --- Custom Modal System ---
@@ -1503,7 +1504,19 @@
                 e.stopPropagation();
                 const confirmed = await showCustomModal('Logout', 'Are you sure you want to logout?', true, 'logout');
                 if (confirmed) {
-                    localStorage.clear();
+                    // Call server-side logout to clear the httpOnly JWT cookie
+                    try {
+                        await fetch('http://localhost:8080/api/auth/logout', {
+                            method: 'POST',
+                            credentials: 'include', // send cookie with request
+                            headers: { 'Authorization': `Bearer ${token}` }
+                        });
+                    } catch(e) { /* ignore network errors on logout */ }
+                    // Clear all client-side storage
+                    sessionStorage.clear();
+                    localStorage.removeItem('token');
+                    localStorage.removeItem('user');
+                    // Keep UI prefs (theme, accent color)
                     window.location.href = 'index.html';
                 }
             };
@@ -1778,17 +1791,27 @@
             if (!messageList) return;
 
             // ── Extract %%SUGGESTIONS%% block from AI response ──────────────────
+            // Robust: works with %%SUGGESTS%%, %%SUGGESTIONS%%, %%END%%, %%END%, %%END, or no closing tag
             let suggestionChips = [];
             if (role === 'ASSISTANT' && content) {
-                const sugMatch = content.match(/%%SUGGESTIONS%%([\s\S]*?)%%END%%/i);
-                if (sugMatch) {
-                    // Parse the questions between the delimiters
-                    suggestionChips = sugMatch[1]
+                const sugStartIdx = content.search(/%%SUGGEST\w*%%/i);
+                if (sugStartIdx !== -1) {
+                    // Everything before the suggestions block
+                    const beforeBlock = content.slice(0, sugStartIdx).trim();
+                    const afterOpening = content.slice(sugStartIdx).replace(/%%SUGGEST\w*%%/i, '');
+
+                    // Find closing tag — %%END%%, %%END%, or %%END (with or without %%)
+                    const endMatch = afterOpening.match(/%%END%%?/i);
+                    const rawQuestions = endMatch
+                        ? afterOpening.slice(0, endMatch.index)
+                        : afterOpening; // no closing tag — use everything
+
+                    suggestionChips = rawQuestions
                         .split('\n')
                         .map(l => l.replace(/^[-*•\d\.]+\s*/, '').trim())
-                        .filter(l => l.length > 2 && l.length < 120);
-                    // Remove the entire block from content before any rendering
-                    content = content.replace(/%%SUGGESTIONS%%[\s\S]*?%%END%%/i, '').trim();
+                        .filter(l => l.length > 2 && l.length < 120 && !l.startsWith('%%'));
+
+                    content = beforeBlock;
                 }
             }
 
@@ -1939,53 +1962,43 @@
                     marked.use({ gfm: true, breaks: true, renderer: renderer });
                     window._markedConfigured = true;
                 }
-                renderedContent = marked.parse(content || '');
+                // Normalize packed responses: ensure ## headings have a blank line before them
+                // (some models output "...text## Heading" without a newline)
+                const normalizedContent = (content || '')
+                    .replace(/([^\n])(#{1,6} )/g, '$1\n\n$2')
+                    .replace(/([^\n])(\- )/g, '$1\n$2');
+                renderedContent = marked.parse(normalizedContent);
 
-                // DOM Filter: Strictly enforce the "Sources only at the bottom" rule.
-                // The AI sometimes hallucinates inline badges despite prompt instructions.
+                // DOM Filter: Keep the Sources section but add a disclaimer and strip stray inline badges
                 try {
                     const tempDiv = document.createElement('div');
                     tempDiv.innerHTML = renderedContent;
 
-                    let inSources = false;
-                    // Read top-level blocks
-                    for (const child of tempDiv.children) {
-                        // Detect when we reach the Sources section
-                        if (child.tagName.match(/^H[1-6]$/) && child.textContent.toLowerCase().includes('source')) {
-                            inSources = true;
-                        }
-
-                        if (!inSources) {
-                            // If we are not in the Sources section, aggressively strip all inline badges.
-                            // We completely remove the element because the text inside is usually just "Wikipedia".
-                            const badges = child.querySelectorAll('.citation-badge');
-                            badges.forEach(badge => badge.remove());
-                        } else {
-                            // Inside sources section, we can also filter out silly links (like basic dictionary definitions)
-                            const badges = child.querySelectorAll('.citation-badge');
-                            badges.forEach(badge => {
-                                const text = badge.textContent.toLowerCase();
-                                if (text.includes('chicken') || text.includes('rice') || text.includes('onion') || text.includes('tomato')) {
-                                    // Remove the generic ingredient source and its parent bullet point if possible
-                                    const li = badge.closest('li');
-                                    if (li) li.remove();
-                                    else badge.remove();
-                                }
-                            });
+                    // Find the sources heading and record it
+                    let sourcesHeading = null;
+                    for (const child of [...tempDiv.children]) {
+                        if (child.tagName.match(/^H[1-6]$/) && child.textContent.trim().toLowerCase().includes('source')) {
+                            sourcesHeading = child;
+                            // Add disclaimer right after the Sources heading
+                            const disclaimer = document.createElement('p');
+                            disclaimer.style.cssText = 'font-size:0.7rem;color:rgba(150,150,170,0.7);margin:-4px 0 6px;font-style:italic;';
+                            disclaimer.textContent = '⚠️ AI-suggested links — please verify before clicking.';
+                            child.insertAdjacentElement('afterend', disclaimer);
+                            break;
                         }
                     }
 
-                    // If the Sources section became empty because we stripped all the silly ingredient links, remove the header too
-                    const lists = tempDiv.querySelectorAll('ul, ol');
-                    lists.forEach(list => {
-                        if (list.children.length === 0) {
-                            const prev = list.previousElementSibling;
-                            if (prev && prev.tagName.match(/^H[1-6]$/) && prev.textContent.toLowerCase().includes('source')) {
-                                prev.remove();
-                            }
-                            list.remove();
+                    if (sourcesHeading) {
+                        // Strip citation badges from elements BEFORE the Sources heading only
+                        let el = tempDiv.firstElementChild;
+                        while (el && el !== sourcesHeading) {
+                            el.querySelectorAll('.citation-badge').forEach(b => b.remove());
+                            el = el.nextElementSibling;
                         }
-                    });
+                    } else {
+                        // No Sources section at all — strip all inline badges
+                        tempDiv.querySelectorAll('.citation-badge').forEach(b => b.remove());
+                    }
 
                     renderedContent = tempDiv.innerHTML;
                 } catch (e) {
@@ -2456,6 +2469,9 @@ ${rawContent}`;
                 this.pulse1 = document.getElementById('voicePulse1');
                 this.pulse2 = document.getElementById('voicePulse2');
                 this.processingTimeout = null;
+                this._silenceTimer = null;       // Debounce timer for silence detection
+                this._lastInterimText = '';      // Track last interim transcript
+                this._isSending = false;         // Prevent duplicate sends
 
                 this.initRecognition();
                 this.bindEvents();
@@ -2572,13 +2588,31 @@ ${rawContent}`;
 
                         for (let i = event.resultIndex; i < event.results.length; ++i) {
                             if (event.results[i].isFinal) {
-                                finalTranscript
-                                    += event.results[i][0].transcript;
-                            } else { interimTranscript += event.results[i][0].transcript; }
+                                finalTranscript += event.results[i][0].transcript;
+                            } else {
+                                interimTranscript += event.results[i][0].transcript;
+                            }
                         }
-                        this.transcriptText.textContent = finalTranscript || interimTranscript;
-                        if (finalTranscript && this.autoSend && !this.isSpeaking) {
+
+                        const displayText = finalTranscript || interimTranscript;
+                        this.transcriptText.textContent = displayText;
+
+                        if (finalTranscript && this.autoSend && !this.isSpeaking && !this._isSending) {
+                            // Browser confirmed final — send immediately
+                            this._clearSilenceTimer();
+                            this._lastInterimText = '';
                             this.handleFinalTranscript(finalTranscript);
+                        } else if (interimTranscript && this.autoSend && !this.isSpeaking && !this._isSending) {
+                            // Interim result received — reset 800ms silence debounce timer
+                            this._lastInterimText = interimTranscript;
+                            this._clearSilenceTimer();
+                            this._silenceTimer = setTimeout(() => {
+                                if (this._lastInterimText && !this._isSending && !this.isSpeaking) {
+                                    const textToSend = this._lastInterimText;
+                                    this._lastInterimText = '';
+                                    this.handleFinalTranscript(textToSend);
+                                }
+                            }, 800); // Send after 800ms of silence
                         }
                     };
 
@@ -2595,7 +2629,17 @@ ${rawContent}`;
                 }
             }
 
+            _clearSilenceTimer() {
+                if (this._silenceTimer) {
+                    clearTimeout(this._silenceTimer);
+                    this._silenceTimer = null;
+                }
+            }
+
             async handleFinalTranscript(text) {
+                if (this._isSending) return; // Prevent duplicate sends
+                this._isSending = true;
+                this._clearSilenceTimer();
                 if (this.processingTimeout) clearTimeout(this.processingTimeout);
                 this.status.textContent = "Processing...";
                 // Always get fresh reference to messageInput (it's dynamically injected)
@@ -2603,7 +2647,7 @@ ${rawContent}`;
                 if (!msgInput) {
                     // No chat open yet — create one first then retry
                     if (newChatBtn) newChatBtn.click();
-                    await new Promise(r => setTimeout(r, 50)); // was 400ms — reduced for faster response
+                    await new Promise(r => setTimeout(r, 50));
                 }
                 const freshInput = document.getElementById('messageInput');
                 if (freshInput) freshInput.value = text;
@@ -2614,7 +2658,7 @@ ${rawContent}`;
                         this.status.textContent = "Taking too long. Retrying...";
                         this.interrupt();
                     }
-                }, 10000); // 10s safety net (was 15s)
+                }, 10000);
 
                 try {
                     await sendMessage();
@@ -2623,6 +2667,8 @@ ${rawContent}`;
                     console.error("Error in assistant voice processing:", err);
                     this.status.textContent = "Error processing voice.";
                     this.interrupt();
+                } finally {
+                    this._isSending = false;
                 }
                 this.transcriptText.textContent = "";
             }

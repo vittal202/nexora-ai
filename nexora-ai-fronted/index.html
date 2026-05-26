@@ -5,6 +5,9 @@
 <head>
     <meta charset="utf-8" />
     <meta content="width=device-width, initial-scale=1.0" name="viewport" />
+    <meta http-equiv="X-Content-Type-Options" content="nosniff" />
+    <meta http-equiv="X-Frame-Options" content="DENY" />
+    <meta http-equiv="Referrer-Policy" content="strict-origin-when-cross-origin" />
     <title>Nexora AI | Login</title>
     <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
     <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@300;400;500;600;700;800&amp;display=swap"
@@ -129,8 +132,28 @@
                         </div>
                     </div>
 
+                    <!-- CAPTCHA challenge (shown after 3 failed attempts) -->
+                    <div id="captchaBox" class="hidden p-4 rounded-xl border border-amber-400/40 bg-amber-50 dark:bg-amber-900/10">
+                        <div class="flex items-center gap-2 mb-2">
+                            <span class="material-icons text-amber-500 text-lg">smart_toy</span>
+                            <p class="text-sm font-semibold text-amber-700 dark:text-amber-400">Security Check</p>
+                        </div>
+                        <p id="captchaQuestion" class="text-sm text-slate-600 dark:text-slate-300 mb-2">What is 3 + 4?</p>
+                        <input id="captchaInput" type="number" placeholder="Your answer"
+                            class="w-full px-3 py-2 rounded-lg bg-white dark:bg-primary/5 border border-amber-300 dark:border-amber-700 text-slate-900 dark:text-white outline-none text-sm transition-colors" />
+                    </div>
+
+                    <!-- Lockout countdown timer -->
+                    <div id="lockoutTimer" class="hidden p-4 rounded-xl border border-red-400/40 bg-red-50 dark:bg-red-900/10">
+                        <div class="flex items-center gap-2">
+                            <span class="material-icons text-red-500 text-lg">lock</span>
+                            <p id="lockoutText" class="text-sm font-semibold text-red-600 dark:text-red-400">Too many attempts. Please wait...</p>
+                        </div>
+                    </div>
+
                     <button
-                        class="w-full py-4 bg-primary hover:bg-primary/90 text-white font-bold rounded-xl shadow-lg shadow-primary/25 transition-all transform active:scale-[0.98]"
+                        id="submitBtn"
+                        class="w-full py-4 bg-primary hover:bg-primary/90 text-white font-bold rounded-xl shadow-lg shadow-primary/25 transition-all transform active:scale-[0.98] flex items-center justify-center gap-2"
                         type="submit">
                         Sign In
                     </button>
@@ -181,10 +204,42 @@
     </main>
 
     <script>
-        const loginForm = document.getElementById('loginForm');
+        // ── Security Constants ────────────────────────────────────────────────
+        const MAX_ATTEMPTS = 5;
+        const CAPTCHA_AFTER = 3;
+        const LOCKOUT_MS = 30 * 60 * 1000; // 30 minutes
+        const STORAGE_KEY = 'nxr_login_sec';
+
+        // ── State ─────────────────────────────────────────────────────────────
+        let isSubmitting = false;
+        let captchaPassed = false;
+        let captchaAnswer = null;
+        let countdownTimer = null;
+
+        function getSecState() {
+            try {
+                return JSON.parse(sessionStorage.getItem(STORAGE_KEY)) || { count: 0, lockedUntil: 0 };
+            } catch { return { count: 0, lockedUntil: 0 }; }
+        }
+
+        function saveSecState(state) {
+            sessionStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        }
+
+        // ── Input Sanitization (XSS prevention) ──────────────────────────────
+        function sanitize(str) {
+            const div = document.createElement('div');
+            div.appendChild(document.createTextNode(str));
+            return div.innerHTML;
+        }
+
+        function isValidEmail(email) {
+            return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email);
+        }
+
+        // ── Password Toggle ───────────────────────────────────────────────────
         const togglePassword = document.getElementById('togglePassword');
         const passwordInput = document.getElementById('password');
-
         if (togglePassword) {
             togglePassword.addEventListener('click', () => {
                 const type = passwordInput.getAttribute('type') === 'password' ? 'text' : 'password';
@@ -193,7 +248,78 @@
             });
         }
 
-        // --- Custom Modal System ---
+        // ── CAPTCHA ───────────────────────────────────────────────────────────
+        function showCaptcha() {
+            const a = Math.floor(Math.random() * 10) + 1;
+            const b = Math.floor(Math.random() * 10) + 1;
+            captchaAnswer = a + b;
+            captchaPassed = false;
+
+            const box = document.getElementById('captchaBox');
+            document.getElementById('captchaQuestion').textContent = `What is ${a} + ${b}?`;
+            document.getElementById('captchaInput').value = '';
+            box.classList.remove('hidden');
+        }
+
+        function hideCaptcha() {
+            document.getElementById('captchaBox').classList.add('hidden');
+        }
+
+        document.getElementById('captchaInput')?.addEventListener('input', function () {
+            if (parseInt(this.value) === captchaAnswer) {
+                captchaPassed = true;
+                this.classList.add('border-green-500');
+                this.classList.remove('border-red-500');
+            } else {
+                captchaPassed = false;
+                this.classList.remove('border-green-500');
+                this.classList.add('border-red-500');
+            }
+        });
+
+        // ── Lockout Timer ─────────────────────────────────────────────────────
+        function startLockoutCountdown(untilMs) {
+            const timerEl = document.getElementById('lockoutTimer');
+            const timerText = document.getElementById('lockoutText');
+            const submitBtn = document.getElementById('submitBtn');
+
+            timerEl.classList.remove('hidden');
+            submitBtn.disabled = true;
+            submitBtn.classList.add('opacity-50', 'cursor-not-allowed');
+
+            if (countdownTimer) clearInterval(countdownTimer);
+            countdownTimer = setInterval(() => {
+                const remaining = Math.max(0, untilMs - Date.now());
+                const mins = Math.floor(remaining / 60000);
+                const secs = Math.floor((remaining % 60000) / 1000);
+                timerText.textContent = `Too many attempts. Try again in ${mins}m ${secs}s`;
+
+                if (remaining <= 0) {
+                    clearInterval(countdownTimer);
+                    timerEl.classList.add('hidden');
+                    submitBtn.disabled = false;
+                    submitBtn.classList.remove('opacity-50', 'cursor-not-allowed');
+                    hideCaptcha();
+                    captchaPassed = false;
+                    const state = getSecState();
+                    state.count = 0;
+                    state.lockedUntil = 0;
+                    saveSecState(state);
+                }
+            }, 500);
+        }
+
+        // ── Init: restore lockout state on page load ──────────────────────────
+        (function initSecurity() {
+            const state = getSecState();
+            if (state.lockedUntil > Date.now()) {
+                startLockoutCountdown(state.lockedUntil);
+            } else if (state.count >= CAPTCHA_AFTER) {
+                showCaptcha();
+            }
+        })();
+
+        // ── Modal ─────────────────────────────────────────────────────────────
         let modalResolve = null;
 
         function showCustomModal(title, message, isConfirm = false, icon = 'info') {
@@ -220,14 +346,11 @@
             actionsDiv.appendChild(mainBtn);
 
             modal.classList.remove('hidden');
-            // Trigger reflow
             void modal.offsetWidth;
             modal.classList.remove('opacity-0');
             modal.querySelector('.transform').classList.remove('scale-95');
 
-            return new Promise(resolve => {
-                modalResolve = resolve;
-            });
+            return new Promise(resolve => { modalResolve = resolve; });
         }
 
         function closeCustomModal(result = false) {
@@ -236,49 +359,126 @@
             modal.querySelector('.transform').classList.add('scale-95');
             setTimeout(() => {
                 modal.classList.add('hidden');
-                if (modalResolve) {
-                    modalResolve(result);
-                    modalResolve = null;
-                }
+                if (modalResolve) { modalResolve(result); modalResolve = null; }
             }, 300);
         }
 
+        // ── Login Form Submit ─────────────────────────────────────────────────
+        const loginForm = document.getElementById('loginForm');
+
         loginForm.addEventListener('submit', async (e) => {
             e.preventDefault();
-            const email = document.getElementById('email').value;
-            const password = document.getElementById('password').value;
+
+            // Debounce — prevent double-submit
+            if (isSubmitting) return;
+
+            const state = getSecState();
+
+            // Client-side lockout check
+            if (state.lockedUntil > Date.now()) {
+                const mins = Math.ceil((state.lockedUntil - Date.now()) / 60000);
+                await showCustomModal('Account Locked', `Too many failed attempts. Try again in ${mins} minute(s).`, false, 'lock');
+                return;
+            }
+
+            // Sanitize inputs
+            const emailRaw = document.getElementById('email').value.trim();
+            const passwordRaw = passwordInput.value;
+
+            if (!isValidEmail(emailRaw)) {
+                await showCustomModal('Invalid Email', 'Please enter a valid email address.', false, 'error_outline');
+                return;
+            }
+
+            if (passwordRaw.length < 6) {
+                await showCustomModal('Weak Input', 'Password must be at least 6 characters.', false, 'error_outline');
+                return;
+            }
+
+            // CAPTCHA check
+            if (state.count >= CAPTCHA_AFTER) {
+                if (!captchaPassed) {
+                    await showCustomModal('Verify You Are Human', 'Please solve the math challenge correctly before logging in.', false, 'smart_toy');
+                    return;
+                }
+            }
+
+            isSubmitting = true;
+            const submitBtn = document.getElementById('submitBtn');
+            const originalText = submitBtn.innerHTML;
+            submitBtn.innerHTML = '<span class="material-icons animate-spin text-sm mr-2">sync</span> Signing in...';
+            submitBtn.disabled = true;
 
             try {
                 const response = await fetch('http://localhost:8080/api/auth/login', {
                     method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                    },
-                    body: JSON.stringify({ email, password }),
+                    credentials: 'include',  // Required: accept httpOnly cookie from backend
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ email: emailRaw, password: passwordRaw }),
                 });
 
                 if (response.ok) {
                     const data = await response.json();
-                    localStorage.setItem('token', data.token);
-                    localStorage.setItem('user', JSON.stringify(data));
+                    // Clear client-side attempt state on success
+                    sessionStorage.removeItem(STORAGE_KEY);
+                    // Store token in sessionStorage (tab-isolated, cleared on close)
+                    // The httpOnly cookie is set by the backend automatically
+                    sessionStorage.setItem('token', data.token);
+                    sessionStorage.setItem('user', JSON.stringify(data));
+                    // Keep non-sensitive UI prefs in localStorage only
+                    localStorage.setItem('user', JSON.stringify({ name: data.name, email: data.email, role: data.role }));
                     window.location.href = 'dashboard.html';
                 } else {
-                    const error = await response.json();
-                    await showCustomModal('Login Failed', error.message || 'Please check your credentials.', false, 'error_outline');
+                    // Clear the password immediately on failure
+                    passwordInput.value = '';
+
+                    const errData = await response.json().catch(() => ({}));
+
+                    if (response.status === 429 || errData.lockedOut) {
+                        // Server says locked out
+                        const secs = errData.secondsRemaining || 1800;
+                        state.lockedUntil = Date.now() + (secs * 1000);
+                        state.count = MAX_ATTEMPTS;
+                        saveSecState(state);
+                        startLockoutCountdown(state.lockedUntil);
+                        await showCustomModal('Account Locked 🔒', errData.error || 'Too many attempts. Locked out.', false, 'lock');
+                    } else {
+                        // Record failed attempt on client side too
+                        state.count = (state.count || 0) + 1;
+                        saveSecState(state);
+
+                        if (state.count >= CAPTCHA_AFTER && state.count < MAX_ATTEMPTS) {
+                            showCaptcha();
+                        }
+
+                        if (state.count >= MAX_ATTEMPTS) {
+                            state.lockedUntil = Date.now() + LOCKOUT_MS;
+                            saveSecState(state);
+                            startLockoutCountdown(state.lockedUntil);
+                        }
+
+                        const msg = errData.error || errData.message || 'Invalid email or password.';
+                        await showCustomModal('Login Failed', msg, false, 'error_outline');
+                    }
                 }
             } catch (err) {
-                console.error('Error logging in:', err);
-                await showCustomModal('Error', 'An error occurred during login. Please try again later.', false, 'error_outline');
+                console.error('Login error:', err);
+                await showCustomModal('Connection Error', 'Could not reach the server. Check your connection and try again.', false, 'wifi_off');
+            } finally {
+                isSubmitting = false;
+                submitBtn.innerHTML = originalText;
+                submitBtn.disabled = false;
             }
         });
+
+        // Prevent right-click inspect on the login form (minor deterrent)
+        document.getElementById('loginForm').addEventListener('contextmenu', e => e.preventDefault());
     </script>
 
     <!-- Custom Modal -->
     <div id="customModal"
         class="fixed inset-0 z-50 flex items-center justify-center hidden opacity-0 transition-opacity duration-300">
-        <!-- Backdrop -->
         <div class="absolute inset-0 bg-black/60 backdrop-blur-sm" onclick="closeCustomModal()"></div>
-        <!-- Modal Content -->
         <div
             class="relative bg-white dark:bg-[#0a060e] border border-slate-200 dark:border-white/10 rounded-2xl p-6 w-[90%] max-w-sm shadow-2xl transform scale-95 transition-transform duration-300">
             <div class="flex flex-col items-center text-center">
